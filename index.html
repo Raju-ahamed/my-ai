@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>AI Chat & Image Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+        }
+
+        .chat-section,
+        .image-section {
+            flex: 1;
+        }
+
+        #chat {
+            border: 1px solid #ddd;
+            height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .message {
+            margin: 10px 0;
+            padding: 8px 12px;
+            border-radius: 18px;
+            max-width: 70%;
+        }
+
+        .user {
+            background: #e6f3ff;
+            text-align: right;
+            margin-left: 30%;
+        }
+
+        .ai {
+            background: #f0f0f0;
+            text-align: left;
+            margin-right: 30%;
+        }
+
+        #input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        #message-input,
+        #image-prompt {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            flex: 1;
+        }
+
+        #send-button,
+        #generate-button {
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        #image-result {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #generated-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>AI Chat & Image Generator</h1>
+
+    <div class="container">
+        <!-- Chat Section -->
+        <div class="chat-section">
+            <h2>Chat</h2>
+            <div id="chat"></div>
+            <div id="input-container">
+                <input id="message-input" type="text" placeholder="Type your message...">
+                <button id="send-button">Send</button>
+            </div>
+        </div>
+
+        <!-- Image Generation Section -->
+        <div class="image-section">
+            <h2>Image Generator</h2>
+            <input id="image-prompt" type="text" placeholder="Describe the image you want to generate...">
+            <button id="generate-button">Generate Image</button>
+            <div id="image-result"></div>
+        </div>
+    </div>
+
+    <script>
+        const chat = document.getElementById('chat');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+        const imagePrompt = document.getElementById('image-prompt');
+        const generateButton = document.getElementById('generate-button');
+        const imageResult = document.getElementById('image-result');
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            messageDiv.textContent = text;
+            chat.appendChild(messageDiv);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            addMessage(message, 'user');
+            messageInput.value = '';
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+                addMessage(data.reply, 'ai');
+            } catch (error) {
+                addMessage('Error: Could not connect to server', 'ai');
+            }
+        }
+
+        async function generateImage() {
+            const prompt = imagePrompt.value.trim();
+            if (!prompt) return;
+
+            try {
+                const response = await fetch('/generate-image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt })
+                });
+
+                const data = await response.json();
+                if (data.imageUrl) {
+                    imageResult.innerHTML = `<img id="generated-image" src="${data.imageUrl}" alt="Generated Image">`;
+                } else {
+                    imageResult.innerHTML = `<p>Error: ${data.error || 'Could not generate image'}</p>`;
+                }
+            } catch (error) {
+                imageResult.innerHTML = `<p>Error: Could not connect to server</p>`;
+            }
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        generateButton.addEventListener('click', generateImage);
+        imagePrompt.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') generateImage();
+        });
+    </script>
+</body>
+
+</html>
